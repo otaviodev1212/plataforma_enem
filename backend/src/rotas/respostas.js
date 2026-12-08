@@ -35,7 +35,8 @@ r.post("/", async (req, res) => {
 r.get("/historico", async (req, res) => {
   const { rows } = await q(
     `SELECT r.id, r.questao_id, r.prova, r.alternativa, r.correta, r.pontos, r.respondida_em,
-            q.ano, q.numero, q.area, q.assunto, q.lingua, q.gabarito, q.dificuldade
+            q.ano, q.numero, q.area, q.assunto, q.lingua, q.gabarito, q.dificuldade,
+            q.dados->>'recorte' AS recorte
        FROM respostas r JOIN questoes q ON q.id = r.questao_id
       WHERE r.usuario_id = $1 ORDER BY r.respondida_em DESC, r.id DESC`,
     [req.usuario.id],
@@ -44,6 +45,7 @@ r.get("/historico", async (req, res) => {
     id: x.id, questaoId: x.questao_id, prova: x.prova, ano: x.ano, numero: x.numero, area: x.area,
     assunto: x.assunto, lingua: x.lingua, alternativa: x.alternativa, gabarito: x.gabarito,
     correta: x.correta, pontos: x.pontos, dificuldade: x.dificuldade, respondidaEm: iso(x.respondida_em),
+    recorte: x.recorte,
   })));
 });
 

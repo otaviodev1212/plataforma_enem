@@ -1047,7 +1047,12 @@ async function montarHistorico(box) {
     box.querySelectorAll("[data-hmat]").forEach((b) => b.addEventListener("click", () => { histSel.materia = b.dataset.hmat; histSel.mostrar = 30; desenhar(); }));
     box.querySelectorAll("[data-hres]").forEach((b) => b.addEventListener("click", () => { histSel.resultado = b.dataset.hres; histSel.mostrar = 30; desenhar(); }));
     box.querySelector("#hist-mais")?.addEventListener("click", () => { histSel.mostrar += 30; desenhar(); });
-    box.querySelectorAll(".hist-linha").forEach((b) => b.addEventListener("click", () => abrirItemHistorico(b, lista.find((x) => x.r.questaoId === b.dataset.hid).r)));
+    box.querySelectorAll(".hist-linha").forEach((b) => {
+      const r = lista.find((x) => x.r.questaoId === b.dataset.hid).r;
+      // Começa a baixar a imagem já no toque (antes do clique terminar)
+      b.addEventListener("pointerdown", () => { if (r.recorte) new Image().src = r.recorte; }, { once: true });
+      b.addEventListener("click", () => abrirItemHistorico(b, r));
+    });
   };
   desenhar();
 }
@@ -1058,18 +1063,21 @@ async function abrirItemHistorico(botao, r) {
   botao.setAttribute("aria-expanded", String(!aberto));
   abre.classList.toggle("oculto", aberto);
   if (aberto || abre.dataset.pronto) return;
-  abre.innerHTML = `<div class="carregando"><span class="spinner"></span>Carregando...</div>`;
+  abre.dataset.pronto = "1";
+  // A imagem e as letras vêm junto com o histórico: aparecem na hora. O texto das alternativas
+  // (questões com alternativa escrita) chega depois, sem recarregar a imagem.
   let q = null;
+  const texto = (letra) => q?.alternativas.find((a) => a.letra === letra)?.texto;
+  const resp = (rotulo, letra, classe) => letra ? `<div class="hist-resp ${classe}"><span>${rotulo}</span><b>${escapar(letra)}</b>${texto(letra) ? ` ${escapar(texto(letra))}` : ""}</div>` : "";
+  const respostas = () => `${resp("Sua resposta", r.alternativa, r.correta ? "certa" : "errada")}${r.correta ? "" : resp("Resposta certa", r.gabarito || q?.gabarito, "certa")}`;
+  const img = (src) => src ? `<img class="questao-img hist-img" src="${escapar(src)}" alt="Questão ${r.numero} do ENEM ${r.ano}">` : "";
+  abre.innerHTML = r.recorte
+    ? `${img(r.recorte)}<div class="hist-respostas">${respostas()}</div>`
+    : `<div class="carregando"><span class="spinner"></span>Carregando...</div>`;
   try {
     const qs = await questoesEnemDoAno(r.ano, r.lingua || linguaPreferida());
     q = qs.find((x) => x.id === r.questaoId) || null;
-  } catch { /* sem a questão: mostra só a resposta */ }
-  const gabarito = r.gabarito || q?.gabarito;
-  const texto = (letra) => q?.alternativas.find((a) => a.letra === letra)?.texto;
-  const resp = (rotulo, letra, classe) => letra ? `<div class="hist-resp ${classe}"><span>${rotulo}</span><b>${escapar(letra)}</b>${texto(letra) ? ` ${escapar(texto(letra))}` : ""}</div>` : "";
-  abre.innerHTML = `
-    ${q?.recorte ? `<img class="questao-img hist-img" src="${escapar(q.recorte)}" alt="Questão ${r.numero} do ENEM ${r.ano}" loading="lazy">` : ""}
-    ${resp("Sua resposta", r.alternativa, r.correta ? "certa" : "errada")}
-    ${r.correta ? "" : resp("Resposta certa", gabarito, "certa")}`;
-  abre.dataset.pronto = "1";
+  } catch { /* sem a questão: fica só com a imagem e as letras */ }
+  if (r.recorte) abre.querySelector(".hist-respostas").innerHTML = respostas();
+  else abre.innerHTML = `${img(q?.recorte)}${respostas()}`;
 }
