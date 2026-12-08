@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1a45">
+  <title>Admin — Objetivo Pré-ENEM</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;800&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>/* tema salvo, aplicado antes de desenhar a página (sem piscar) */try{if(localStorage.getItem("enem_tema")==="escuro"){document.documentElement.dataset.tema="escuro";document.querySelector('meta[name="theme-color"]').content="#070d22"}}catch(e){}</script>
+  <link rel="icon" href="img/favicon-leao.png" type="image/png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topo">
+    <div class="topo-inner">
+      <div>
+        <div class="marca"><img class="logo" src="img/logo-leao.png" alt=""><span class="marca-texto"><span class="marca-nome">OBJETIVO <span class="junto">PRÉ-ENEM</span></span><span class="marca-slogan">A sua aprovação começa aqui</span></span></div>
+        <div class="ola">Painel da coordenação</div>
+      </div>
+      <span class="tag tag-humanas">ADMIN</span>
+    </div>
+  </header>
+
+  <main class="app">
+    <!-- TELA: ALUNOS -->
+    <section data-tela="alunos">
+      <h2 class="titulo-secao">Alunos com acesso <span class="tag tag-matematica" id="qtd-alunos">0</span></h2>
+      <div class="campo busca campo-icone">
+        <span data-icone="busca"></span>
+        <input type="search" id="busca-aluno" placeholder="Buscar aluno" aria-label="Buscar aluno por nome, e-mail, matrícula ou celular" title="Busca por nome, e-mail, matrícula ou celular" autocomplete="off">
+      </div>
+      <div id="pedidos-aparelho"></div>
+      <p class="resumo-online" id="resumo-online"></p>
+      <div class="lista" id="lista-alunos"></div>
+    </section>
+
+    <!-- TELA: RANKING -->
+    <section data-tela="ranking" class="oculto">
+      <h2 class="titulo-secao">Ranking</h2>
+      <div id="ranking"></div>
+    </section>
+
+    <!-- TELA: PERFIL -->
+    <section data-tela="perfil" class="oculto tela-perfil" id="tela-perfil"></section>
+  </main>
+
+  <button class="fab-enviar oculto" id="fab-enviar" type="button"><span data-icone="enviar"></span><span id="fab-enviar-texto">Enviar</span></button>
+  <button class="fab" id="fab" aria-label="Liberar acesso para aluno" data-rotulo="Liberar aluno"><span data-icone="mais"></span></button>
+
+  <nav class="tabbar">
+    <div class="tabbar-inner">
+      <div class="tabbar-marca"><img class="logo" src="img/logo-leao.png" alt=""><span class="marca-texto"><span class="marca-nome">OBJETIVO <span class="junto">PRÉ-ENEM</span></span><span class="marca-slogan">A sua aprovação começa aqui</span></span></div>
+      <button class="tab ativa" data-aba="alunos"><span class="ico" data-icone="alunos"></span>Alunos</button>
+      <button class="tab" data-aba="ranking"><span class="ico" data-icone="ranking"></span>Ranking</button>
+      <button class="tab" data-aba="perfil"><span class="ico" data-icone="perfil"></span>Perfil</button>
+    </div>
+  </nav>
+
+  <!-- Folha: novo aluno -->
+  <div class="sheet-fundo oculto" id="sheet-aluno">
+    <div class="sheet">
+      <h2>Liberar acesso</h2>
+      <div id="aluno-alerta" class="alerta erro oculto"></div>
+      <form id="form-aluno" novalidate>
+        <div class="campo">
+          <label for="a-nome">Nome do aluno</label>
+          <input type="text" id="a-nome" autocomplete="off" autocapitalize="words">
+        </div>
+        <div class="campo">
+          <label for="a-email">E-mail</label>
+          <input type="email" id="a-email" inputmode="email" autocapitalize="none" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="campo">
+          <label for="a-celular">Celular <span class="opcional">(opcional)</span></label>
+          <input type="tel" id="a-celular" inputmode="tel" autocomplete="off" placeholder="(11) 98765-4321" maxlength="16">
+        </div>
+        <div class="campo">
+          <label for="a-senha">Senha inicial</label>
+          <div class="input-com-botao">
+            <input type="text" id="a-senha" autocomplete="off" autocapitalize="none" spellcheck="false">
+            <button type="button" class="btn btn-contorno btn-quadrado" id="btn-gerar" aria-label="Gerar outra senha"><span data-icone="gerar"></span></button>
+          </div>
+        </div>
+        <div class="campo">
+          <label for="a-vencimento">Vencimento da mensalidade</label>
+          <input type="date" id="a-vencimento">
+          <small class="dica">1 mês de acesso. Sem pagamento, o acesso bloqueia 5 dias depois do vencimento (ex.: vence dia 10, bloqueia dia 15).</small>
+        </div>
+        <div class="sheet-acoes">
+          <button type="button" class="btn btn-contorno" data-fechar>Cancelar</button>
+          <button type="submit" class="btn btn-primario">Liberar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Folha: editar as informações do aluno (e gerar senha nova) -->
+  <div class="sheet-fundo oculto" id="sheet-editar">
+    <div class="sheet">
+      <h2>Editar informações</h2>
+      <p class="dica" id="editar-dica"></p>
+      <div id="editar-alerta" class="alerta erro oculto"></div>
+      <form id="form-editar" novalidate>
+        <div class="campo">
+          <label for="e-nome">Nome do aluno</label>
+          <input type="text" id="e-nome" autocomplete="off" autocapitalize="words">
+        </div>
+        <div class="campo">
+          <label for="e-email">E-mail</label>
+          <input type="email" id="e-email" inputmode="email" autocapitalize="none" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="campo">
+          <label for="e-celular">Celular <span class="opcional">(opcional)</span></label>
+          <input type="tel" id="e-celular" inputmode="tel" autocomplete="off" placeholder="(11) 98765-4321" maxlength="16">
+        </div>
+        <div class="campo editar-senha">
+          <label for="e-senha">Nova senha <span class="opcional">(opcional)</span></label>
+          <div class="input-com-botao">
+            <input type="text" id="e-senha" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Deixe em branco para manter">
+            <button type="button" class="btn btn-contorno btn-quadrado" id="btn-editar-senha" aria-label="Gerar nova senha" title="Gerar nova senha"><span data-icone="gerar"></span></button>
+          </div>
+        </div>
+        <div class="sheet-acoes">
+          <button type="button" class="btn btn-contorno" data-fechar>Cancelar</button>
+          <button type="submit" class="btn btn-primario">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Folha: registrar pagamento da mensalidade -->
+  <div class="sheet-fundo oculto" id="sheet-pagamento">
+    <div class="sheet">
+      <h2>Registrar pagamento</h2>
+      <p class="dica" id="pag-dica"></p>
+      <div id="pag-alerta" class="alerta erro oculto"></div>
+      <form id="form-pagamento" novalidate>
+        <div class="campo">
+          <label for="p-vencimento">Próximo vencimento</label>
+          <input type="date" id="p-vencimento">
+          <small class="dica">Já vem com mais 1 mês. Se o aluno estava bloqueado, o acesso volta na hora.</small>
+        </div>
+        <div class="sheet-acoes">
+          <button type="button" class="btn btn-contorno" data-fechar>Cancelar</button>
+          <button type="submit" class="btn btn-primario">Registrar pagamento</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Folha: credenciais para enviar ao aluno -->
+  <div class="sheet-fundo oculto" id="sheet-credenciais">
+    <div class="sheet">
+      <h2 id="cred-titulo">Acesso liberado</h2>
+      <div class="credenciais" id="cred-texto"></div>
+      <div id="cred-envio">
+        <div class="cred-envio-botoes">
+          <a class="btn btn-limao" id="btn-email" href="#" target="_blank" rel="noopener noreferrer"><span data-icone="enviar"></span>Gmail</a>
+          <a class="btn btn-whats" id="btn-whats" href="#" target="_blank" rel="noopener noreferrer"><span data-icone="conversa"></span>WhatsApp</a>
+        </div>
+      </div>
+      <div class="sheet-acoes">
+        <button type="button" class="btn btn-contorno" data-fechar>Fechar</button>
+        <button type="button" class="btn btn-primario" id="btn-copiar"><span data-icone="copiar"></span>Copiar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/icones.js"></script>
+  <script src="js/dificuldade.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/seed-teste.js"></script>
+  <script src="js/comum.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

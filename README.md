@@ -1,0 +1,357 @@
+# Objetivo Pré-ENEM: plano do backend
+
+Plataforma **fechada** de questões do ENEM para os alunos do cursinho: só entra quem a coordenação liberou.
+O frontend está pronto e hoje roda em modo teste (`USE_MOCK: true`, dados no navegador).
+Este documento diz **o que vai para o backend**, como as pastas ficam e as regras de segurança.
+
+**Regra número 1: nada pode vazar.** Senha, e-mail, banco de dados, chaves, gabarito e dados dos alunos
+ficam no servidor. O F12 do navegador pode mostrar só o código das telas e o que o aluno logado já vê.
+
+---
+
+## 0. Para quem vai construir o backend (leia primeiro)
+
+- **O modo teste é a especificação.** Em `frontend/js/api.js` existem dois objetos com as mesmas funções:
+  `apiReal` (chama o backend com `fetch`) e o mock (faz tudo no `localStorage`). Cada função do mock mostra
+  exatamente o que a rota tem que fazer: validações, mensagens de erro, formato da resposta e regras
+  (pagamento, aparelhos, pontos, sequência, nome curto). O backend deve responder no **mesmo formato** que o mock
+  devolve, para o front funcionar só trocando `USE_MOCK` para `false`.
+- `apiReal` manda o token em `Authorization: Bearer <token>`. Erro: o servidor responde
+  `{erro: "mensagem para mostrar", codigo?: "APARELHO_BLOQUEADO"}`. Status 401 faz o front deslogar.
+- Funções de cálculo que o servidor deve copiar (estão no mock, em `js/api.js` e `js/comum.js`):
+  `sequenciaDe`, `situacaoPagamento`, `somarMeses`, `novaMatricula`, `nomeCurto`, `limparCelular`,
+  `PONTOS_ACERTO`/`PONTOS_ERRO`, `patenteDe` (`js/comum.js`).
+- Mensagens e textos em **português**. Sem emojis em nada (o front usa ícones SVG).
+- Contas de teste do mock (`js/seed-teste.js`, senhas em `teste-alunos.md`) **não** vão para produção.
+- A primeira conta de admin é criada por script (`scripts/criar-admin.js`), com a senha digitada no terminal.
+- Antes de cada deploy: revisão de segurança (seção 9). O dono do projeto aprova cada push.
+
+---
+
+## 1. Tecnologias
+
+| Parte | Ferramenta | Onde roda |
+|---|---|---|
+| Frontend | HTML, CSS e JS puro | Vercel |
+| Backend | Node.js 20+ com Express | Render |
+| Banco de dados | PostgreSQL | Neon |
+| Senhas | bcrypt (custo 12) | servidor |
+| Login | JWT (expira em 7 dias) + aparelho registrado | servidor |
+| E-mail de acesso | Resend ou SendGrid (chave no `.env`) | servidor |
+| Explicação das questões | API do Claude (chave no `.env`) | servidor |
+| Segurança HTTP | helmet, cors, express-rate-limit | servidor |
+
+---
+
+## 2. Pastas
+
+```
+plataforma_enem/
+  README.md                 este arquivo
+  .gitignore                bloqueia .env, node_modules, teste-alunos.md
+  teste-alunos.md           senhas de teste do modo mock (fora do git; apagar no lançamento)
+
+  frontend/                 vai para a Vercel
+    index.html              login
+    aluno.html              Home, Questões, Simulado, Desempenho, Ranking, Perfil
+    admin.html              Alunos, Ranking, Perfil (coordenação)
+    css/style.css
+    img/logo-leao.png, img/favicon-leao.png
+    img/molduras/           molduras SVG das patentes (Bronze-I ... Mestre-I)
+    img/questoes/           3 261 imagens .avif das questões, com nome em código sorteado
+    js/config.js            USE_MOCK e API_URL
+    js/api.js               chama o backend (apiReal) ou o modo teste (mock)
+    js/comum.js             Perfil, Ranking, patentes, foto
+    js/aluno.js, js/admin.js
+    js/icones.js            ícones SVG
+    js/recortes.js          como cada questão aparece (botões A–E ou questão inteira na imagem)
+    js/imagens-questoes.js  SAI: vai para o banco
+    js/assuntos.js          SAI: vai para o banco
+    js/dificuldade.js       SAI: vai para o banco
+    js/seed-teste.js        SAI: é apagado
+    dados/enem/             SAI: questões e gabarito vão para o banco
+
+  backend/                  NOVO, vai para o Render
+    package.json
+    .env                    segredos (NUNCA no git)
+    .env.example            mesmos nomes, sem valores
+    src/
+      server.js             liga o servidor (porta do .env)
+      app.js                monta o Express: helmet, cors, json, rotas, erros
+      config/env.js         lê e confere o .env (para se faltar alguma variável)
+      db/
+        pool.js             conexão com o Neon (SSL)
+        migracoes/          arquivos .sql que criam as tabelas, em ordem (001_usuarios.sql ...)
+      middlewares/
+        autenticar.js       confere o JWT e se o aparelho ainda está liberado
+        exigirAdmin.js      só deixa passar papel "admin"
+        conferirPagamento.js  aluno bloqueado recebe 403 em TODA requisição
+        limites.js          rate limit (login, código de aparelho, pedido de código)
+        erros.js            resposta de erro sem detalhes internos em produção
+      rotas/
+        auth.js             login, presença, foto, celular, pedir código
+        alunos.js           tudo do admin sobre alunos, pagamentos e aparelhos
+        questoes.js         lista de questões e anos
+        respostas.js        responder e histórico
+        ranking.js
+        explicacoes.js
+      servicos/
+        pontos.js           pontos por resposta (fácil 10, médio 15, difícil 20, erro 2)
+        patentes.js         patente e nível a partir dos pontos
+        sequencia.js        dias seguidos de estudo
+        pagamento.js        situação da mensalidade (em dia, vence logo, atrasada, bloqueado)
+        matricula.js        gera AAAAMMDD + ordem do dia
+        aparelhos.js        limite de 2, código de liberação, pedidos
+        email.js            manda o e-mail de acesso
+        ia.js               gera a explicação da questão uma vez e guarda
+      util/
+        validar.js          e-mail, celular, datas, tamanho de texto
+        nomeCurto.js        "Ana Beatriz Souza" vira "Ana Beatriz"
+    scripts/
+      importar-questoes.js  lê dados/enem, assuntos, dificuldade e imagens-questoes e grava no banco
+      criar-admin.js        cria a primeira conta de admin (senha digitada no terminal, nunca no código)
+    testes/
+      seguranca.test.js     tentativas de ataque (ver seção 8)
+      rotas.test.js
+```
+
+---
+
+## 3. Variáveis do `.env` (só no servidor)
+
+| Nome | Para quê |
+|---|---|
+| `PORT` | porta do servidor (o Render define) |
+| `NODE_ENV` | `production` no Render |
+| `DATABASE_URL` | endereço e senha do banco no Neon |
+| `JWT_SEGREDO` | segredo que assina os logins (64+ caracteres aleatórios) |
+| `FRONT_URL` | endereço da Vercel (único site aceito pelo CORS) |
+| `EMAIL_CHAVE` | chave do Resend ou SendGrid (se o e-mail tiver domínio próprio) |
+| `EMAIL_REMETENTE` | e-mail do cursinho que manda os acessos |
+| `EMAIL_USUARIO`, `EMAIL_SENHA_APP` | só se o envio for pelo Gmail (senha de app do Google) |
+| `ANTHROPIC_API_KEY` | chave da IA das explicações |
+| `SENHA_ACESSO_CHAVE` | chave que criptografa a senha guardada para o envio do acesso (32 bytes aleatórios) |
+
+O `.env.example` vai para o git com os mesmos nomes e **sem** valores.
+
+---
+
+## 4. Banco de dados (tabelas)
+
+**usuarios**: id, nome, email (único, minúsculo), senha_hash, papel (`aluno` ou `admin`),
+matricula (única), celular, lingua (`ingles` ou `espanhol`), foto (bytea, JPEG 256x256),
+senha_acesso_cifrada (senha do cadastro criptografada, só até o primeiro login),
+termo_foto_em, termo_foto_versao, dia_vencimento, vencimento, ultimo_acesso, saiu,
+acesso_enviado_em, acesso_enviado_por, criado_em.
+A foto fica no banco porque o disco do Render é apagado a cada deploy.
+
+**pagamentos**: id, usuario_id, pago_em, vencimento_novo, registrado_por.
+
+**aparelhos**: id, usuario_id, aparelho_id, nome (ex.: "iPhone · Safari"), criado_em, ultimo_uso.
+Até 2 por aluno; admin sem limite.
+
+**codigos_aparelho**: usuario_id, codigo_hash, expira_em (15 min), tentativas (máx. 5), usado.
+
+**pedidos_codigo**: usuario_id, aparelho_id, aparelho_nome, criado_em (vale 24 h).
+
+**questoes**: id (`enem-<ano>-<numero>[-<lingua>]`), prova, ano, numero, lingua, area, materia,
+assunto, dificuldade (`facil`, `medio`, `dificil`; sem dado = `medio`), imagem (código do arquivo .avif),
+alternativas (jsonb), gabarito, ativa (false para anuladas, removidas e de texto compartilhado).
+
+**respostas**: id, usuario_id, questao_id, alternativa, correta, pontos, prova (`enem` ou `simulado`),
+respondida_em. **UNIQUE(usuario_id, questao_id)**: cada questão só pode ser respondida uma vez.
+
+**explicacoes**: questao_id, texto, criado_em. Gerada uma vez por questão.
+
+---
+
+## 5. Rotas da API
+
+Todas começam com `/api`. Tirando o login e o pedido de código, todas exigem token.
+Rotas marcadas **(admin)** recusam aluno com 403, mesmo que ele chame direto.
+
+### Login e conta
+
+| Método | Rota | O que faz |
+|---|---|---|
+| POST | /auth/login | `{login, senha, aparelho, codigo?}`. `login` é e-mail ou matrícula (só números, 10+ dígitos). Erro sempre igual: "E-mail, matrícula ou senha incorretos". Aparelho novo acima do limite: erro com `codigo: "APARELHO_BLOQUEADO"`. Devolve `{token, usuario}` |
+| POST | /auth/pedir-codigo | `{login, senha, aparelho}`. Aluno bloqueado pede código à coordenação (confere a senha, limita pedidos) |
+| POST | /auth/presenca | `{online, aparelho}` a cada 1 min. Devolve `{aparelhoLiberado, pagamento, dados}` (só do próprio aluno) |
+| PUT | /auth/celular | `{celular}`: DDD + 8 ou 9 dígitos, validado no servidor; vazio apaga |
+| PUT | /auth/foto | `{foto, termoFoto}`: aluno precisa ter aceitado a versão atual do termo. Conferir que é JPEG de verdade e o tamanho |
+| DELETE | /auth/foto | remove a própria foto (o registro do termo fica) |
+| PUT | /auth/senha | **(admin)** só a coordenação troca senha; aluno não tem essa rota |
+
+### Alunos (coordenação)
+
+| Método | Rota | O que faz |
+|---|---|---|
+| GET | /alunos | **(admin)** lista com respostas, acertos, sequência, pagamento, aparelhos, pedidos, presença e `acessoEnviado` |
+| POST | /alunos | **(admin)** `{nome, email, senha, vencimento, celular?}`. A matrícula é gerada no servidor |
+| PUT | /alunos/:id | **(admin)** `{nome, email, celular}` |
+| PUT | /alunos/:id/senha | **(admin)** `{senha}` |
+| DELETE | /alunos/:id | **(admin)** remove o acesso |
+| POST | /alunos/:id/pagamento | **(admin)** `{vencimento}` registra o pagamento e desbloqueia |
+| GET | /alunos/:id/acesso | **(admin)** `{senha}`: a senha do cadastro, se o aluno ainda não entrou; `null` se já entrou |
+| POST | /alunos/enviar-acessos | **(admin)** `{ids}`: o servidor manda o e-mail com a senha guardada do cadastro e marca enviado. Nunca gera senha (aluno que já entrou fica de fora). Nunca registrar a senha em log |
+| POST | /alunos/:id/acesso-enviado | **(admin)** `{por}` (`gmail`, `whatsapp` ou `email`): marca envio feito à mão |
+| POST | /alunos/:id/aparelhos/codigo | **(admin)** gera código de 4 dígitos (crypto seguro; guarda só o hash) |
+| DELETE | /alunos/:id/aparelhos/pedido | **(admin)** recusa o pedido de código |
+| DELETE | /alunos/:id/aparelhos/:aparelhoId | **(admin)** remove o aparelho e derruba a sessão dele |
+
+### Questões, respostas e ranking
+
+| Método | Rota | O que faz |
+|---|---|---|
+| GET | /questoes/anos | anos disponíveis |
+| GET | /questoes?ano&area&materia&assunto&lingua | questões **sem gabarito**, com o código da imagem |
+| POST | /respostas | `{questaoId, alternativa, prova}`. O servidor confere o gabarito, calcula os pontos e devolve `{correta, gabarito, pontos}`. Resposta repetida: recusa |
+| GET | /respostas/historico | histórico só do aluno logado |
+| GET | /ranking | `[{id, nome, foto, respondidas, acertos, taxa, pontos}]`, ordenado por pontos > acertos > nome. Para aluno, `nome` é só primeiro + segundo nome. Nunca e-mail, celular ou matrícula |
+| GET | /explicacoes/:questaoId | explicação pronta da IA (só depois de o aluno responder) |
+
+---
+
+## 6. Calculado SÓ no servidor
+
+O front só mostra; mexer pelo F12 não muda o banco nem o ranking.
+
+- **Acerto:** gabarito conferido no servidor; o gabarito não vai para o navegador antes da resposta.
+- **Pontos:** acerto 10 (fácil), 15 (médio), 20 (difícil); erro 2. Cada questão conta uma vez.
+- **Patentes:** Bronze (0), Prata (500), Ouro (1 500), Platina (3 500), Diamante (7 000), cada uma com
+  níveis I, II e III; Mestre (12 000), sem níveis.
+- **Ranking:** posição, ordem e % de acerto.
+- **Sequência de estudo:** dias seguidos com pelo menos uma questão (vale até o fim do dia seguinte).
+- **Mensalidade:** vence todo mês no mesmo dia; sem pagamento, bloqueia 5 dias depois.
+  Conferido em **toda** requisição do aluno, não só no login.
+- **Matrícula:** AAAAMMDD + ordem do dia com 2 dígitos (ex.: 2026120901).
+- **Desempenho por matéria, evolução nos simulados, placar do dia:** a partir das respostas do banco.
+
+---
+
+## 7. E-mail automático (envio do acesso)
+
+**Situação hoje:** o front está pronto; falta só o backend e a conta de e-mail do cursinho (ainda não existe).
+Enquanto não existir, o admin envia à mão pelo **Gmail** ou **WhatsApp** (o front abre a mensagem pronta) e
+marca como enviado com `POST /alunos/:id/acesso-enviado`. Quando a conta existir, é só colocar a chave e o
+remetente no `.env` do servidor: nada muda no front e nada do e-mail aparece no navegador.
+
+**Como funciona:**
+1. O admin cadastra o aluno (`POST /alunos`) com uma senha gerada na tela. O servidor salva o hash (bcrypt)
+   e também a senha **criptografada** (`senha_acesso_cifrada`, AES-256-GCM, chave `SENHA_ACESSO_CHAVE`).
+2. No painel, cada cartão mostra "Acesso enviado 08/12 · e-mail" ou "Acesso ainda não enviado".
+   O botão grande **Enviar para N** (canto da tela) chama `POST /alunos/enviar-acessos {ids}` com todos que
+   ainda não receberam.
+3. Para cada aluno, o servidor decifra a senha guardada, manda o e-mail pelo serviço (Resend ou SendGrid),
+   grava `acesso_enviado_em` e `acesso_enviado_por = "email"` e responde `{enviados: [ids]}`.
+   Aluno sem senha guardada (já entrou) fica de fora: **enviar nunca gera senha**.
+4. No primeiro login do aluno, `senha_acesso_cifrada` é apagada.
+5. Senha nova só em **Informações > Editar** (`PUT /alunos/:id/senha`); ela passa a ser a senha guardada para envio.
+
+**Mensagem** (assunto "Seu acesso ao Objetivo Pré-ENEM"; a mesma que o front monta em `mostrarCredenciais`, `js/admin.js`):
+```
+Olá, <primeiro nome>!
+
+Seu acesso à plataforma Objetivo Pré-ENEM foi liberado.
+
+Matrícula: <matrícula>
+Site: <FRONT_URL>
+E-mail: <e-mail>
+Senha: <senha>
+Vencimento da mensalidade: <dd/mm/aaaa> (todo dia <N>)
+
+Guarde essa senha. Se precisar trocar, fale com a equipe de T.I.
+
+Bons estudos!
+```
+Depois de uma senha nova (Editar), o assunto é "Sua nova senha do Objetivo Pré-ENEM" e o texto avisa que a
+senha antiga não funciona mais.
+
+**Qual serviço usar** (depende do e-mail que o cursinho criar; o endereço e a chave vão só no `.env`, nunca no README nem no código):
+- e-mail com domínio próprio (ex.: `contato@dominio.com.br`): Resend ou SendGrid, com o domínio verificado (registros DNS);
+- Gmail: Resend e SendGrid não aceitam Gmail como remetente; usar nodemailer com o SMTP do Gmail e uma
+  **senha de app** da conta Google (`EMAIL_USUARIO` e `EMAIL_SENHA_APP` no `.env`; limite de ~500 e-mails por dia).
+Escrever `servicos/email.js` com os dois jeitos (escolhe pelo `.env`). Sem as variáveis, o envio automático
+fica desligado e o admin continua enviando à mão.
+
+**Cuidados:** nunca registrar a senha em log; limitar envios (rate limit) para não virar disparador de spam;
+se o serviço de e-mail falhar, não marcar como enviado e devolver quais falharam.
+
+---
+
+## 8. O que muda no frontend e limpeza final
+
+Fazer **nesta ordem**, só depois que o backend estiver funcionando e testado (login, questões, respostas,
+ranking e admin). Antes de apagar, guardar uma cópia (zip) da pasta `frontend/` fora do projeto.
+Apagar arquivo por arquivo pelo nome, nunca com curinga (`rm *`), e de preferência mandando para a Lixeira.
+
+1. Rodar `scripts/importar-questoes.js` e conferir no banco: mesmo número de questões que o site mostra hoje
+   (3 178 com inglês, 3 176 com espanhol), com área, matéria, assunto, dificuldade, código da imagem e gabarito.
+2. Mover as 160 imagens de alternativas de `frontend/dados/enem/img/` para `frontend/img/alternativas/`
+   (e ajustar o caminho no banco).
+3. `js/api.js`: trocar a leitura de `dados/enem` e da enem.dev pela rota `/questoes`.
+4. `js/config.js`: `USE_MOCK: false` e `API_URL` com o endereço do Render. Testar o site inteiro.
+5. **Apagar** (não são mais usados):
+   - `frontend/dados/` (pasta inteira: questões e gabarito agora estão no banco);
+   - `frontend/js/seed-teste.js` (contas de teste);
+   - `frontend/js/imagens-questoes.js`, `frontend/js/assuntos.js`, `frontend/js/dificuldade.js`
+     (dados agora vêm da rota `/questoes`);
+   - as tags `<script>` desses arquivos em `index.html`, `aluno.html` e `admin.html`;
+   - em `js/api.js`: o objeto mock inteiro, `db`, `hashMock`, `marcarEnviadoMock`, `registrarAparelhoMock`,
+     o código da enem.dev (`enemGet`, `baixarAnoEnem`, cache) e o `USE_MOCK` (fica só `apiReal`);
+   - `teste-alunos.md` (senhas de teste).
+6. Procurar o que sobrou sem uso (função, classe CSS ou arquivo que ninguém chama) e apagar também.
+   Cuidado com classes montadas na hora no JS (`fogo-n${n}`, `moldura-${id}`, `area-${a}`, `tag-${a}`,
+   `pag-${estado}`, `rank-${n}`, `p${n}` do pódio): não são lixo.
+7. Testar tudo de novo e conferir o F12 (seção 9, teste 8).
+
+As imagens das questões ficam no front (`img/questoes/<código>.avif`): o nome sorteado impede
+achar a imagem pelo ano e número, e só o servidor sabe qual código é de qual questão.
+
+---
+
+## 9. Segurança: regras e testes
+
+**Regras**
+- Senhas com bcrypt; nunca devolver `senha_hash` em nenhuma resposta.
+- **Enviar acesso** manda a mesma senha do cadastro, sem gerar outra. Para isso o servidor guarda a senha
+  criptografada (AES-256-GCM, chave `SENHA_ACESSO_CHAVE` no `.env`) e a apaga no primeiro login do aluno.
+  Enviar nunca gera senha: senha nova só em Informações > Editar.
+- Consultas ao banco sempre parametrizadas (nada de montar SQL com texto do usuário).
+- CORS só para `FRONT_URL`; helmet ligado; HTTPS no Render e na Vercel.
+- Rate limit no login, no código de aparelho (4 dígitos: 5 tentativas e acabou) e no pedido de código.
+- Cada rota confere **quem** está pedindo: aluno só vê e muda os próprios dados.
+- Rotas de admin conferem o papel no servidor (não basta esconder o botão).
+- Erros em produção sem stack trace; logs sem senha, token ou e-mail.
+- Textos que os alunos digitam (nome, celular) são validados no servidor e escapados na tela.
+- Foto: tipo real conferido, tamanho máximo, só da própria conta, servida só para quem está logado.
+
+**Testes antes de lançar**
+1. Login: senha errada várias vezes (tem que travar), matrícula e e-mail, mesma mensagem de erro.
+2. Aluno pedindo dados de outro aluno (tem que dar 403).
+3. Aluno chamando rotas de admin direto (tem que dar 403).
+4. Responder a mesma questão duas vezes e mandar pontos inventados (tem que recusar).
+5. Aluno bloqueado pela mensalidade usando um token antigo (tem que dar 403).
+6. Aparelhos com 2 ou 3 aparelhos reais: código errado, vencido e reusado; remover aparelho e ver a sessão
+   cair; apagar o localStorage para tentar burlar (tem que continuar bloqueado).
+7. Script no nome ou no celular (tem que aparecer como texto, sem rodar).
+8. F12: nenhuma chave, senha, e-mail de outro aluno ou gabarito antes de responder.
+9. `npm audit` sem falhas graves e varredura com OWASP ZAP.
+10. Conferir que o `.env` não está no git (`git ls-files | grep env` não mostra o `.env`).
+
+---
+
+## 10. Rodar
+
+**Frontend (hoje, modo teste):** sirva a pasta `frontend/` com um servidor estático (porta 5500).
+As senhas de teste estão em `teste-alunos.md`.
+
+**Backend (a partir de 09/12/2026):**
+```
+cd backend
+npm install
+cp .env.example .env     # preencher os valores
+npm run migrar           # cria as tabelas no Neon
+npm run importar         # questões para o banco
+npm run dev              # http://localhost:3000/api
+```

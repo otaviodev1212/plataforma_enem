@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1a45">
+  <title>Objetivo Pré-ENEM</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;800&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>/* tema salvo, aplicado antes de desenhar a página (sem piscar) */try{if(localStorage.getItem("enem_tema")==="escuro"){document.documentElement.dataset.tema="escuro";document.querySelector('meta[name="theme-color"]').content="#070d22"}}catch(e){}</script>
+  <link rel="icon" href="img/favicon-leao.png" type="image/png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topo topo-aluno">
+    <div class="topo-inner">
+      <div>
+        <div class="marca"><img class="logo" src="img/logo-leao.png" alt=""><span class="marca-texto"><span class="marca-nome">OBJETIVO <span class="junto">PRÉ-ENEM</span></span><span class="marca-slogan">A sua aprovação começa aqui</span></span></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="app">
+    <!-- TELA: HOME -->
+    <section data-tela="home" id="tela-home">
+      <button type="button" class="card card-link home-eu" id="home-ranking" aria-label="Ver o ranking">
+        <span class="moldura-img home-foto" id="home-foto"></span>
+        <span class="item-corpo">
+          <b class="home-nome" id="home-nome"></b>
+          <span class="item-sub" id="home-patente">Carregando…</span>
+          <span id="home-seq"></span>
+        </span>
+        <span class="home-pos"><b id="home-pos">–</b><small>no ranking</small></span>
+      </button>
+
+      <div class="stats stats-3">
+        <div class="stat"><div class="valor" id="h-hoje">0</div><div class="rotulo">Hoje</div></div>
+        <div class="stat"><div class="valor" id="h-total">0</div><div class="rotulo" id="h-total-rotulo">No total</div></div>
+        <div class="stat"><div class="valor" id="h-taxa">0%</div><div class="rotulo" id="h-taxa-rotulo">Acerto</div></div>
+      </div>
+
+      <div class="card grafico-semana" id="grafico-semana"></div>
+
+      <div class="titulo-com-info"><h3 class="titulo-secao">Treinar por área</h3><span class="info-total" id="total-questoes"></span></div>
+      <div class="areas-grid" id="home-areas"></div>
+
+    </section>
+
+    <!-- TELA: QUESTÕES -->
+    <section data-tela="questoes" id="tela-questoes" class="oculto com-barra-acao">
+      <div class="filtros-q">
+        <button type="button" class="btn-assunto" id="btn-assunto">
+          <span class="ico" data-icone="filtro"></span>
+          <span class="btn-assunto-txt"><small id="filtro-area">Filtro</small><strong id="assunto-nome">Todas as áreas</strong></span>
+          <span class="ico" data-icone="seta"></span>
+        </button>
+        <div class="filtro-linha">
+          <div class="segmentado" id="seg-prova">
+            <button type="button" data-valor="enem" class="ativo">ENEM</button>
+            <button type="button" data-valor="ppl">PPL</button>
+          </div>
+          <div class="placar-hoje" id="placar-hoje" aria-live="polite"></div>
+        </div>
+      </div>
+      <div id="questao-box"></div>
+    </section>
+
+    <!-- TELA: DESEMPENHO -->
+    <section data-tela="desempenho" class="oculto">
+      <div class="desemp-topo">
+        <div class="taxa-destaque">
+          <div class="anel" id="anel"><span id="st-taxa">0%</span></div>
+          <div>
+            <h2>Taxa de acerto</h2>
+            <p id="st-frase"></p>
+          </div>
+        </div>
+        <div class="stats">
+          <div class="stat"><div class="valor" id="st-total">0</div><div class="rotulo">Respondidas</div></div>
+          <div class="stat"><div class="valor" id="st-acertos">0</div><div class="rotulo">Acertos</div></div>
+        </div>
+      </div>
+      <div class="desemp-colunas">
+        <div class="card">
+          <h3 style="margin-bottom:14px">Por área</h3>
+          <div id="por-area"></div>
+        </div>
+        <div class="card">
+          <h3 style="margin-bottom:14px">Por prova</h3>
+          <div id="por-prova"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TELA: SIMULADO (ainda sem simulados; o formato vai ser definido depois) -->
+    <section data-tela="simulado" class="oculto tela-simulado">
+      <h2 class="titulo-secao">Simulado</h2>
+      <div class="card simulado-vazio">
+        <span class="simulado-vazio-ico" data-icone="simulado"></span>
+        <h3>Nenhum simulado por enquanto</h3>
+        <p>Quando a coordenação liberar um simulado, ele aparece aqui.</p>
+      </div>
+      <div class="card evolucao" id="evolucao"></div>
+    </section>
+
+    <!-- TELA: RANKING -->
+    <section data-tela="ranking" class="oculto tela-ranking">
+      <h2 class="titulo-secao">Ranking</h2>
+      <div id="ranking"></div>
+    </section>
+
+    <!-- TELA: DESEMPENHO DETALHADO (aberta pelo botão do Perfil) -->
+    <section data-tela="detalhes" class="oculto tela-detalhes">
+      <button type="button" class="btn-voltar-tela" id="detalhes-voltar"><span data-icone="voltar"></span>Perfil</button>
+      <h2 class="titulo-secao">Desempenho por matéria</h2>
+      <div id="detalhes-conteudo"></div>
+    </section>
+
+    <!-- TELA: PERFIL -->
+    <section data-tela="perfil" class="oculto tela-perfil" id="tela-perfil"></section>
+  </main>
+
+  <div class="barra-acao oculto" id="barra-acao">
+    <div class="barra-acao-inner">
+      <button class="btn btn-primario btn-principal" id="btn-acao" disabled>Escolha uma alternativa</button>
+    </div>
+  </div>
+
+  <nav class="tabbar">
+    <div class="tabbar-inner">
+      <div class="tabbar-marca"><img class="logo" src="img/logo-leao.png" alt=""><span class="marca-texto"><span class="marca-nome">OBJETIVO <span class="junto">PRÉ-ENEM</span></span><span class="marca-slogan">A sua aprovação começa aqui</span></span></div>
+      <button class="tab ativa" data-aba="home"><span class="ico" data-icone="home"></span>Home</button>
+      <button class="tab" data-aba="questoes"><span class="ico" data-icone="questoes"></span>Questões</button>
+      <button class="tab" data-aba="simulado"><span class="ico" data-icone="simulado"></span>Simulado</button>
+      <button class="tab" data-aba="desempenho"><span class="ico" data-icone="desempenho"></span>Desempenho</button>
+      <button class="tab" data-aba="ranking"><span class="ico" data-icone="ranking"></span>Ranking</button>
+      <button class="tab" data-aba="perfil"><span class="ico" data-icone="perfil"></span>Perfil</button>
+    </div>
+  </nav>
+
+  <div class="sheet-fundo oculto" id="sheet-assunto">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-assunto-titulo">
+      <h2 id="sheet-assunto-titulo">Filtro</h2>
+      <h3 class="filtro-rotulo">Área</h3>
+      <div class="chips-filtro" id="chips-area"></div>
+      <div id="bloco-materia">
+        <h3 class="filtro-rotulo">Matéria</h3>
+        <div class="chips-filtro" id="chips-materia"></div>
+      </div>
+      <h3 class="filtro-rotulo">Assunto</h3>
+      <div id="lista-assuntos"></div>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/icones.js"></script>
+  <script src="js/recortes.js"></script>
+  <script src="js/imagens-questoes.js"></script>
+  <script src="js/assuntos.js"></script>
+  <script src="js/dificuldade.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/seed-teste.js"></script>
+  <script src="js/comum.js"></script>
+  <script src="js/aluno.js"></script>
+</body>
+</html>

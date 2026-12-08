@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1a45">
+  <title>Entrar — Objetivo Pré-ENEM</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;800&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="icon" href="img/favicon-leao.png" type="image/png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main class="login">
+    <section class="login-topo">
+      <div class="marca"><img class="logo" src="img/logo-leao.png" alt=""><span class="marca-texto"><span class="marca-nome">OBJETIVO <b class="junto">PRÉ-ENEM</b></span><span class="marca-slogan">A sua aprovação começa aqui</span></span></div>
+
+      <div class="login-chamada">
+        <h2>Treine com questões<br><span>reais do ENEM.</span></h2>
+        <i class="login-traco"></i>
+        <ul class="login-frases">
+          <li>Cada questão <b>conta.</b></li>
+          <li>Cada erro <b>ensina.</b></li>
+          <li>Cada dia <b class="ouro">mais perto.</b></li>
+        </ul>
+        <div class="login-icones" aria-hidden="true">
+          <span data-icone="questoes"></span><span data-icone="check"></span><span data-icone="desempenho"></span><span data-icone="ranking"></span><span data-icone="perfil"></span>
+        </div>
+      </div>
+    </section>
+
+    <section class="login-form" id="tela-login">
+      <h1>Entrar</h1>
+      <p class="sub">Acesso exclusivo para alunos do cursinho.</p>
+
+      <div id="alerta" class="alerta erro oculto"></div>
+      <!-- Só aparece quando o aparelho é bloqueado -->
+      <button type="button" class="btn btn-contorno btn-bloco btn-pedir oculto" id="btn-pedir-codigo"><span data-icone="enviar"></span>Pedir código</button>
+
+      <form id="form-login" novalidate>
+        <div class="campo">
+          <label for="login">E-mail ou matrícula</label>
+          <input type="text" id="login" required autocomplete="username" inputmode="email"
+                 autocapitalize="none" spellcheck="false" placeholder="voce@email.com ou 2026120601">
+        </div>
+        <div class="campo">
+          <label for="senha">Senha</label>
+          <div class="campo-senha">
+            <input type="password" id="senha" required autocomplete="current-password" placeholder="Sua senha">
+            <button type="button" id="ver-senha" aria-label="Mostrar senha" data-icone="olho"></button>
+          </div>
+        </div>
+        <button class="btn btn-primario btn-bloco" type="submit">Entrar</button>
+      </form>
+    </section>
+
+    <!-- Tela do código: aparece depois que o aluno pede o código -->
+    <section class="login-form tela-codigo oculto" id="tela-codigo">
+      <button type="button" class="btn-voltar-login" id="btn-voltar-login"><span data-icone="voltar"></span>Voltar</button>
+      <span class="codigo-ico" data-icone="celular"></span>
+      <h1>Digite o código</h1>
+      <p class="sub">Seu pedido foi enviado para a coordenação. Quando passarem o código de 4 números, digite aqui. Ele vale 15 minutos.</p>
+
+      <div id="alerta-codigo" class="alerta erro oculto"></div>
+
+      <form id="form-codigo" novalidate>
+        <div class="campo campo-codigo">
+          <label for="codigo" class="sr-only">Código de liberação</label>
+          <input type="text" id="codigo" inputmode="numeric" pattern="[0-9]*" maxlength="4"
+                 autocomplete="one-time-code" placeholder="0000">
+        </div>
+        <button class="btn btn-primario btn-bloco" type="submit">Entrar</button>
+      </form>
+      <button type="button" class="btn-pedir-novo" id="btn-pedir-novo" disabled>Pedir de novo</button>
+    </section>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/icones.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/seed-teste.js"></script>
+  <script>
+    const u = usuarioAtual();
+    if (u) location.replace(paginaDoPapel(u.papel));
+
+    // Aviso vindo de outra tela (ex.: aparelho desconectado pela coordenação)
+    const aviso = sessionStorage.getItem("enem_aviso_login");
+    if (aviso) {
+      sessionStorage.removeItem("enem_aviso_login");
+      const al = document.getElementById("alerta");
+      al.textContent = aviso;
+      al.classList.remove("oculto");
+    }
+
+    const senha = document.getElementById("senha");
+    const telaLogin = document.getElementById("tela-login");
+    const telaCodigo = document.getElementById("tela-codigo");
+    const codigo = document.getElementById("codigo");
+    const btnPedir = document.getElementById("btn-pedir-codigo");
+    const btnNovo = document.getElementById("btn-pedir-novo");
+    const credenciais = () => ({ login: document.getElementById("login").value.trim(), senha: senha.value });
+    function mostrarAlerta(el, texto, tipo = "erro") {
+      el.className = "alerta " + tipo;
+      el.textContent = texto;
+    }
+
+    // Aparelho bloqueado: o aluno pede o código (o pedido aparece no painel da coordenação)
+    let esperaNovo;
+    async function pedirCodigo(alertaEl, botao) {
+      botao.disabled = true;
+      try {
+        const r = await api.pedirCodigoAparelho(credenciais());
+        if (r.jaLiberado) {
+          mostrarAlerta(document.getElementById("alerta"), "Este aparelho já foi liberado. Toque em Entrar.", "ok");
+          btnPedir.classList.add("oculto");
+          botao.disabled = false;
+          return false;
+        }
+        // libera "Pedir de novo" depois de 1 minuto
+        clearTimeout(esperaNovo);
+        btnNovo.disabled = true;
+        esperaNovo = setTimeout(() => { btnNovo.disabled = false; }, 60000);
+        return true;
+      } catch (err) {
+        mostrarAlerta(alertaEl, err.message);
+        botao.disabled = false;
+        return false;
+      }
+    }
+    function abrirTelaCodigo() {
+      telaLogin.classList.add("oculto");
+      telaCodigo.classList.remove("oculto");
+      document.getElementById("alerta-codigo").className = "alerta erro oculto";
+      codigo.value = "";
+      codigo.focus();
+      scrollTo({ top: telaCodigo.offsetTop - 12, behavior: "smooth" });
+    }
+    btnPedir.addEventListener("click", async () => {
+      if (await pedirCodigo(document.getElementById("alerta"), btnPedir)) {
+        btnPedir.disabled = false;
+        abrirTelaCodigo();
+      }
+    });
+    btnNovo.addEventListener("click", async () => {
+      if (await pedirCodigo(document.getElementById("alerta-codigo"), btnNovo))
+        mostrarAlerta(document.getElementById("alerta-codigo"), "Pedido enviado de novo.", "ok");
+    });
+    document.getElementById("btn-voltar-login").addEventListener("click", () => {
+      telaCodigo.classList.add("oculto");
+      telaLogin.classList.remove("oculto");
+    });
+    codigo.addEventListener("input", () => {
+      codigo.value = codigo.value.replace(/\D/g, "").slice(0, 4);
+    });
+
+    document.getElementById("form-codigo").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const alerta = document.getElementById("alerta-codigo");
+      const botao = e.target.querySelector("button[type=submit]");
+      if (!/^\d{4}$/.test(codigo.value)) {
+        mostrarAlerta(alerta, "Digite os 4 números do código");
+        codigo.focus();
+        return;
+      }
+      botao.disabled = true;
+      botao.textContent = "Entrando...";
+      try {
+        const usuario = await api.login({ ...credenciais(), codigo: codigo.value });
+        location.replace(paginaDoPapel(usuario.papel));
+      } catch (err) {
+        mostrarAlerta(alerta, err.message);
+        codigo.value = "";
+        codigo.focus();
+        botao.disabled = false;
+        botao.textContent = "Entrar";
+      }
+    });
+
+    document.getElementById("ver-senha").addEventListener("click", (e) => {
+      const ver = senha.type === "password";
+      senha.type = ver ? "text" : "password";
+      e.currentTarget.innerHTML = icone(ver ? "olho-fechado" : "olho");
+      e.currentTarget.setAttribute("aria-label", ver ? "Ocultar senha" : "Mostrar senha");
+    });
+
+    document.getElementById("form-login").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const alerta = document.getElementById("alerta");
+      const botao = e.target.querySelector("button[type=submit]");
+      const login = document.getElementById("login").value.trim();
+      alerta.className = "alerta erro oculto";
+      btnPedir.classList.add("oculto");
+      if (!login || !senha.value) {
+        alerta.textContent = "Preencha o e-mail (ou a matrícula) e a senha";
+        alerta.classList.remove("oculto");
+        return;
+      }
+      botao.disabled = true;
+      botao.textContent = "Entrando...";
+      try {
+        const usuario = await api.login({ login, senha: senha.value });
+        location.replace(paginaDoPapel(usuario.papel));
+      } catch (err) {
+        alerta.textContent = err.message;
+        alerta.classList.remove("oculto");
+        // aparelho bloqueado: aparece o botão "Pedir código"
+        btnPedir.classList.toggle("oculto", err.codigo !== "APARELHO_BLOQUEADO");
+        botao.disabled = false;
+        botao.textContent = "Entrar";
+      }
+    });
+  </script>
+</body>
+</html>

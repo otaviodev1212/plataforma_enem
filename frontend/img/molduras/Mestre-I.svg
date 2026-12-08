@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<defs>
+<linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" stop-color="#FFC2B8"></stop><stop offset="0.35" stop-color="#E0302A"></stop><stop offset="0.55" stop-color="#6E0E0E"></stop><stop offset="0.8" stop-color="#E0302A"></stop><stop offset="1" stop-color="#FFC2B8"></stop>
+</linearGradient>
+<linearGradient id="s" gradientUnits="userSpaceOnUse" x1="-160" y1="0" x2="160" y2="320"><stop offset="0.4" stop-color="#FFFFFF" stop-opacity="0"></stop><stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0.75"></stop><stop offset="0.6" stop-color="#FFFFFF" stop-opacity="0"></stop><animateTransform attributeName="gradientTransform" type="translate" from="-400 -400" to="700 700" dur="2.0s" repeatCount="indefinite"></animateTransform></linearGradient>
+<filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6"></feGaussianBlur></filter>
+</defs>
+<path fill="url(#g)" fill-rule="evenodd" d="M24 0H488A24 24 0 0 1 512 24V488A24 24 0 0 1 488 512H24A24 24 0 0 1 0 488V24A24 24 0 0 1 24 0Z M60 44H452A16 16 0 0 1 468 60V452A16 16 0 0 1 452 468H60A16 16 0 0 1 44 452V60A16 16 0 0 1 60 44Z"></path>
+<rect x="6" y="6" width="500" height="500" rx="20" fill="none" stroke="#FFC2B8" stroke-width="2" opacity="0.7"></rect>
+<rect x="40" y="40" width="432" height="432" rx="20" fill="none" stroke="#300404" stroke-width="4"></rect>
+<rect x="30" y="30" width="452" height="452" rx="22" fill="none" stroke="#FFC2B8" stroke-width="1.5" stroke-dasharray="10 6" opacity="0.8"></rect>
+<path d="M44 130 V60 Q44 44 60 44 H130" fill="none" stroke="#FFC2B8" stroke-width="4" stroke-linecap="round"></path>
+<circle cx="130" cy="44" r="5" fill="#FFC2B8" stroke="#300404" stroke-width="2"></circle>
+<circle cx="44" cy="130" r="5" fill="#FFC2B8" stroke="#300404" stroke-width="2"></circle>
+<path d="M468 130 V60 Q468 44 452 44 H382" fill="none" stroke="#FFC2B8" stroke-width="4" stroke-linecap="round"></path>
+<circle cx="382" cy="44" r="5" fill="#FFC2B8" stroke="#300404" stroke-width="2"></circle>
+<circle cx="468" cy="130" r="5" fill="#FFC2B8" stroke="#300404" stroke-width="2"></circle>
+<path d="M44 382 V452 Q44 468 60 468 H130" fill="none" stroke="#FFC2B8" stroke-width="4" stroke-linecap="round"></path>
+<circle cx="130" cy="468" r="5" fill="#FFC2B8" stroke="#300404" stroke-width="2"></circle>
+<circle cx="44" cy="382" r="5" fill="#FFC2B8" stroke="#300404" stroke-width="2"></circle>
+<path d="M468 382 V452 Q468 468 452 468 H382" fill="none" stroke="#FFC2B8" stroke-width="4" stroke-linecap="round"></path>
+<circle cx="382" cy="468" r="5" fill="#FFC2B8" stroke="#300404" stroke-width="2"></circle>
+<circle cx="468" cy="382" r="5" fill="#FFC2B8" stroke="#300404" stroke-width="2"></circle>
+<polygon points="0,206 30,228 50,256 30,284 0,306" fill="url(#g)" stroke="#300404" stroke-width="3"></polygon>
+<polygon points="512,206 482,228 462,256 482,284 512,306" fill="url(#g)" stroke="#300404" stroke-width="3"></polygon>
+<polygon points="22,256 36,246 50,256 36,266" fill="#FFC2B8" stroke="#300404" stroke-width="2"></polygon>
+<polygon points="490,256 476,246 462,256 476,266" fill="#FFC2B8" stroke="#300404" stroke-width="2"></polygon>
+<polygon points="176,50 196,14 214,46" fill="url(#g)" stroke="#300404" stroke-width="3"></polygon>
+<polygon points="336,50 316,14 298,46" fill="url(#g)" stroke="#300404" stroke-width="3"></polygon>
+<polygon points="150,46 166,22 180,46" fill="url(#g)" stroke="#300404" stroke-width="3"></polygon>
+<polygon points="362,46 346,22 332,46" fill="url(#g)" stroke="#300404" stroke-width="3"></polygon>
+<polygon points="22,12 32,22 22,32 12,22" fill="#FFC2B8" stroke="#300404" stroke-width="2"></polygon>
+<polygon points="490,12 500,22 490,32 480,22" fill="#FFC2B8" stroke="#300404" stroke-width="2"></polygon>
+<polygon points="22,480 32,490 22,500 12,490" fill="#FFC2B8" stroke="#300404" stroke-width="2"></polygon>
+<polygon points="490,480 500,490 490,500 480,490" fill="#FFC2B8" stroke="#300404" stroke-width="2"></polygon>
+<polygon points="196,50 226,30 256,2 286,30 316,50 256,40" fill="url(#g)" stroke="#300404" stroke-width="3"></polygon>
+<polygon points="256,12 268,26 256,40 244,26" fill="#FFC2B8" stroke="#300404" stroke-width="2"></polygon>
+<polygon points="196,452 316,452 336,472 316,492 196,492 176,472" fill="url(#g)" stroke="#300404" stroke-width="3"></polygon>
+<polygon points="256,464 263,472 256,480 249,472" fill="#300404" stroke="#FFC2B8" stroke-width="1.5"></polygon>
+<rect x="46" y="46" width="420" height="420" rx="16" fill="none" stroke="#E0302A" stroke-width="12" filter="url(#glow)"><animate attributeName="opacity" values="0.3;0.95;0.3" dur="1.5s" repeatCount="indefinite"></animate></rect>
+<path fill="url(#s)" fill-rule="evenodd" d="M24 0H488A24 24 0 0 1 512 24V488A24 24 0 0 1 488 512H24A24 24 0 0 1 0 488V24A24 24 0 0 1 24 0Z M60 44H452A16 16 0 0 1 468 60V452A16 16 0 0 1 452 468H60A16 16 0 0 1 44 452V60A16 16 0 0 1 60 44Z"></path>
+<path d="M22 8L25.5 18.5L36 22L25.5 25.5L22 36L18.5 25.5L8 22L18.5 18.5Z" fill="#FFC2B8" opacity="0"><animate attributeName="opacity" values="0;1;0" dur="1.2s" begin="0s" repeatCount="indefinite"></animate></path>
+<path d="M490 476L493.5 486.5L504 490L493.5 493.5L490 504L486.5 493.5L476 490L486.5 486.5Z" fill="#FFC2B8" opacity="0"><animate attributeName="opacity" values="0;1;0" dur="1.2s" begin="0.6s" repeatCount="indefinite"></animate></path>
+<path d="M470 16L472.5 23.5L480 26L472.5 28.5L470 36L467.5 28.5L460 26L467.5 23.5Z" fill="#FFFFFF" opacity="0"><animate attributeName="opacity" values="0;1;0" dur="1.0s" begin="0.3s" repeatCount="indefinite"></animate></path>
+<path d="M42 476L44.5 483.5L52 486L44.5 488.5L42 496L39.5 488.5L32 486L39.5 483.5Z" fill="#FFFFFF" opacity="0"><animate attributeName="opacity" values="0;1;0" dur="1.0s" begin="0.9s" repeatCount="indefinite"></animate></path>
+<path d="M256 2L259.0 11.0L268 14L259.0 17.0L256 26L253.0 17.0L244 14L253.0 11.0Z" fill="#FFFFFF" opacity="0"><animate attributeName="opacity" values="0;1;0" dur="0.8s" begin="0.2s" repeatCount="indefinite"></animate></path>
+<path d="M24 246L26.5 253.5L34 256L26.5 258.5L24 266L21.5 258.5L14 256L21.5 253.5Z" fill="#FFFFFF" opacity="0"><animate attributeName="opacity" values="0;1;0" dur="1.0s" begin="0.4s" repeatCount="indefinite"></animate></path>
+<path d="M488 246L490.5 253.5L498 256L490.5 258.5L488 266L485.5 258.5L478 256L485.5 253.5Z" fill="#FFFFFF" opacity="0"><animate attributeName="opacity" values="0;1;0" dur="1.0s" begin="0.9s" repeatCount="indefinite"></animate></path>
+<path d="M196 7L198.25 13.75L205 16L198.25 18.25L196 25L193.75 18.25L187 16L193.75 13.75Z" fill="#FFC2B8" opacity="0"><animate attributeName="opacity" values="0;1;0" dur="0.9s" begin="0.6s" repeatCount="indefinite"></animate></path>
+<path d="M316 7L318.25 13.75L325 16L318.25 18.25L316 25L313.75 18.25L307 16L313.75 13.75Z" fill="#FFC2B8" opacity="0"><animate attributeName="opacity" values="0;1;0" dur="0.9s" begin="1.0s" repeatCount="indefinite"></animate></path>
+<path d="M256 484L259.0 493.0L268 496L259.0 499.0L256 508L253.0 499.0L244 496L253.0 493.0Z" fill="#FFFFFF" opacity="0"><animate attributeName="opacity" values="0;1;0" dur="0.8s" begin="0.7s" repeatCount="indefinite"></animate></path>
+</svg>
