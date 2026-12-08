@@ -304,6 +304,12 @@ Apagar arquivo por arquivo pelo nome, nunca com curinga (`rm *`), e de preferên
    Cuidado com classes montadas na hora no JS (`fogo-n${n}`, `moldura-${id}`, `area-${a}`, `tag-${a}`,
    `pag-${estado}`, `rank-${n}`, `p${n}` do pódio): não são lixo.
 7. Testar tudo de novo e conferir o F12 (seção 9, teste 8).
+8. **Trocar este README.** Ele é o plano do backend: no fim, substituir por um README curto do projeto pronto
+   (o que é, como rodar, onde fica cada parte). Nada de senha, e-mail ou endereço interno nele.
+9. **Tirar o e-mail pessoal do dono do histórico do git.** O primeiro commit foi feito com o e-mail pessoal dele.
+   Pedir a ele o e-mail "noreply" do GitHub (Settings > Emails), configurar `git config user.email` com ele
+   e reescrever o autor de todos os commits (`git filter-repo --mailmap` ou `git rebase --root --exec`).
+   Isso exige reenviar à força (`git push --force`): **só com a aprovação dele**, e avisando antes.
 
 As imagens das questões ficam no front (`img/questoes/<código>.avif`): o nome sorteado impede
 achar a imagem pelo ano e número, e só o servidor sabe qual código é de qual questão.
