@@ -1,7 +1,7 @@
 # Objetivo Pré-ENEM: plano do backend
 
 Plataforma **fechada** de questões do ENEM para os alunos do cursinho: só entra quem a coordenação liberou.
-O frontend está pronto e hoje roda em modo teste (`USE_MOCK: true`, dados no navegador).
+O frontend e o backend estão prontos e ligados um no outro (rodando no Mac; falta pôr na internet).
 Este documento diz **o que vai para o backend**, como as pastas ficam e as regras de segurança.
 
 **Regra número 1: nada pode vazar.** Senha, e-mail, banco de dados, chaves, gabarito e dados dos alunos
@@ -15,23 +15,23 @@ ficam no servidor. O F12 do navegador pode mostrar só o código das telas e o q
   incluindo os ataques da seção 9. `npm audit`: 0 vulnerabilidades.
 - **Banco local:** PostgreSQL 17 (Homebrew) com `plataforma_enem_dev` (3 261 questões importadas) e
   `plataforma_enem_teste` (usado só pelos testes, apagado a cada rodada).
-- **Falta:** criar a conta de admin (`npm run criar-admin`, o dono digita a senha), ligar o front no backend
-  (seção 8, passos 3 e 4), contas no Neon e no Render, e o e-mail do cursinho.
+- **Site ligado no backend** (seção 8, passos 1 a 5 feitos): o modo teste, as contas de teste e as provas com
+  gabarito saíram do front. As questões vêm de `GET /questoes`, sem gabarito. Conferido rodando o código do
+  próprio site contra a API (login, cadastro, questões, resposta, histórico, ranking, presença).
+- **Falta:** criar a conta de admin (`npm run criar-admin`, o dono digita a senha) e testar as telas no
+  navegador (seção 8, passo 7); contas no Neon e no Render, e o e-mail do cursinho.
 
 ## 0. Para quem vai construir o backend (leia primeiro)
 
-- **O modo teste é a especificação.** Em `frontend/js/api.js` existem dois objetos com as mesmas funções:
-  `apiReal` (chama o backend com `fetch`) e o mock (faz tudo no `localStorage`). Cada função do mock mostra
-  exatamente o que a rota tem que fazer: validações, mensagens de erro, formato da resposta e regras
-  (pagamento, aparelhos, pontos, sequência, nome curto). O backend deve responder no **mesmo formato** que o mock
-  devolve, para o front funcionar só trocando `USE_MOCK` para `false`.
+- **O modo teste foi a especificação** e já saiu do front (está no histórico do git, commit `9b58118`, em
+  `frontend/js/api.js`). O backend responde no mesmo formato que ele respondia; os testes em `backend/testes`
+  garantem isso.
 - `apiReal` manda o token em `Authorization: Bearer <token>`. Erro: o servidor responde
   `{erro: "mensagem para mostrar", codigo?: "APARELHO_BLOQUEADO"}`. Status 401 faz o front deslogar.
-- Funções de cálculo que o servidor deve copiar (estão no mock, em `js/api.js` e `js/comum.js`):
-  `sequenciaDe`, `situacaoPagamento`, `somarMeses`, `novaMatricula`, `nomeCurto`, `limparCelular`,
-  `PONTOS_ACERTO`/`PONTOS_ERRO`, `patenteDe` (`js/comum.js`).
+- Os cálculos (`sequenciaDe`, `situacaoPagamento`, `somarMeses`, matrícula, `nomeCurto`, pontos, `patenteDe`)
+  estão no servidor, em `backend/src/servicos/regras.js` e `backend/src/util/`. O front só mostra.
 - Mensagens e textos em **português**. Sem emojis em nada (o front usa ícones SVG).
-- Contas de teste do mock (`js/seed-teste.js`, senhas em `teste-alunos.md`) **não** vão para produção.
+- As contas de teste do modo antigo já foram apagadas. Em produção, só contas criadas pelo admin.
 - A primeira conta de admin é criada por script (`scripts/criar-admin.js`), com a senha digitada no terminal.
 - Antes de cada deploy: revisão de segurança (seção 9). O dono do projeto aprova cada push.
 
@@ -56,8 +56,7 @@ ficam no servidor. O F12 do navegador pode mostrar só o código das telas e o q
 ```
 plataforma_enem/
   README.md                 este arquivo
-  .gitignore                bloqueia .env, node_modules, teste-alunos.md
-  teste-alunos.md           senhas de teste do modo mock (fora do git; apagar no lançamento)
+  .gitignore                bloqueia .env, .env.*, node_modules (libera só o .env.example)
 
   frontend/                 vai para a Vercel
     index.html              login
@@ -67,17 +66,13 @@ plataforma_enem/
     img/logo-leao.png, img/favicon-leao.png
     img/molduras/           molduras SVG das patentes (Bronze-I ... Mestre-I)
     img/questoes/           3 261 imagens .avif das questões, com nome em código sorteado
-    js/config.js            USE_MOCK e API_URL
-    js/api.js               chama o backend (apiReal) ou o modo teste (mock)
+    img/alternativas/       160 imagens de alternativas (questões com figura nos botões)
+    js/config.js            só o endereço da API (local ou Render)
+    js/api.js               fala com o backend (fetch); sem segredo, sem gabarito
     js/comum.js             Perfil, Ranking, patentes, foto
     js/aluno.js, js/admin.js
     js/icones.js            ícones SVG
-    js/recortes.js          como cada questão aparece (botões A–E ou questão inteira na imagem)
-    js/imagens-questoes.js  SAI: vai para o banco
-    js/assuntos.js          SAI: vai para o banco
-    js/dificuldade.js       SAI: vai para o banco
-    js/seed-teste.js        SAI: é apagado
-    dados/enem/             SAI: questões e gabarito vão para o banco
+    js/assuntos.js          matérias e assuntos do filtro (classificação, não é segredo)
 
   backend/                  NOVO, vai para o Render
     package.json
@@ -111,9 +106,10 @@ plataforma_enem/
       util/
         validar.js          e-mail, celular, datas, senha, aparelho, nome curto
         datas.js            datas no horário de Brasília
+    dados/questoes.json     as 3 261 questões COM gabarito (fonte do importador; só no servidor)
     scripts/
       migrar.js             cria/atualiza as tabelas
-      importar-questoes.js  lê dados/enem, assuntos, dificuldade e imagens-questoes e grava no banco
+      importar-questoes.js  lê dados/questoes.json e grava no banco
       criar-admin.js        cria a primeira conta de admin (senha digitada no terminal, nunca no código)
     testes/
       ajuda.js              prepara o banco de teste e liga a API
@@ -293,10 +289,14 @@ Apagar arquivo por arquivo pelo nome, nunca com curinga (`rm *`), e de preferên
    (e ajustar o caminho no banco).
 3. `js/api.js`: trocar a leitura de `dados/enem` e da enem.dev pela rota `/questoes`.
 4. `js/config.js`: `USE_MOCK: false` e `API_URL` com o endereço do Render. Testar o site inteiro.
+**Passos 1 a 5 feitos em 08/12/2026** (os arquivos foram para a Lixeira do Mac). O `assuntos.js` FICOU:
+ele tem as matérias e os assuntos que o filtro da aba Questões usa (não é segredo). As questões agora são
+importadas de `backend/dados/questoes.json` (com gabarito; fica só no servidor).
+
 5. **Apagar** (não são mais usados):
    - `frontend/dados/` (pasta inteira: questões e gabarito agora estão no banco);
    - `frontend/js/seed-teste.js` (contas de teste);
-   - `frontend/js/imagens-questoes.js`, `frontend/js/assuntos.js`, `frontend/js/dificuldade.js`
+   - `frontend/js/imagens-questoes.js`, `frontend/js/recortes.js`, `frontend/js/dificuldade.js`
      (dados agora vêm da rota `/questoes`);
    - as tags `<script>` desses arquivos em `index.html`, `aluno.html` e `admin.html`;
    - em `js/api.js`: o objeto mock inteiro, `db`, `hashMock`, `marcarEnviadoMock`, `registrarAparelhoMock`,
@@ -361,8 +361,9 @@ achar a imagem pelo ano e número, e só o servidor sabe qual código é de qual
 
 ## 11. Rodar
 
-**Frontend (hoje, modo teste):** sirva a pasta `frontend/` com um servidor estático (porta 5500).
-As senhas de teste estão em `teste-alunos.md`.
+**Frontend:** sirva a pasta `frontend/` com um servidor estático na porta 5500 (`python3 .claude/servidor_dev.py 5500`).
+Com o site em `localhost`, ele chama o backend em `http://localhost:3000/api` (ver `js/config.js`).
+O backend precisa estar ligado (`npm run dev`) e a conta de admin criada (`npm run criar-admin`).
 
 **Backend:**
 ```
@@ -383,6 +384,6 @@ npm test                 # testes (usam .env.teste e o banco plataforma_enem_tes
 - `POST /alunos/enviar-acessos` responde **503** enquanto o e-mail não estiver configurado (o painel mostra o aviso);
   configurado, devolve `{ok, enviados, falharam, semSenha}`.
 - `GET /respostas/historico` já traz `pontos` e `dificuldade` de cada resposta (o front pode usar direto).
-- `scripts/importar-questoes.js` roda o próprio código do front (`frontend/js`) para montar as questões:
-  as regras (anuladas, texto compartilhado, removidas, área pelo número) ficam num lugar só.
+- `dados/questoes.json` foi gerado em 08/12/2026 a partir do que o site mostrava (provas do INEP + enem.dev),
+  já sem anuladas, texto compartilhado e geometria analítica. `npm run importar` lê dele.
 - Datas no horário de Brasília (`TZ=America/Sao_Paulo`), mesmo com o Render em UTC.

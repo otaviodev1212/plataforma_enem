@@ -83,12 +83,9 @@ async function iniciar() {
   });
   document.addEventListener("keydown", atalhoTeclado);
 
-  // Imagem quebrada da API → aviso no lugar
+  // Imagem que não carregou → aviso no lugar
   document.addEventListener("error", (e) => {
     if (e.target.matches?.(".questao-img, .alt-img")) {
-      // cópia salva falhou: tenta a imagem original da enem.dev uma vez
-      const online = !e.target.dataset.tentouOnline && imagemOnline(e.target.getAttribute("src"));
-      if (online) { e.target.dataset.tentouOnline = "1"; e.target.src = online; return; }
       const aviso = document.createElement("span");
       aviso.className = "img-indisponivel";
       aviso.innerHTML = `${icone("imagem")}Imagem indisponível`;

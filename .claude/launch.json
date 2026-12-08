@@ -6,6 +6,12 @@
       "runtimeExecutable": "python3",
       "runtimeArgs": [".claude/servidor_dev.py", "5500"],
       "port": 5500
+    },
+    {
+      "name": "backend",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "backend", "run", "dev"],
+      "port": 3000
     }
   ]
 }

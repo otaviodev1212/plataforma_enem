@@ -372,9 +372,6 @@ const QUESTOES_POR_ASSUNTO = {"estatistica":["2009-142","2009-150","2009-161","2
 // Inglês e espanhol: a maioria das questões já vem marcada pela API, então a contagem fica à parte
 const QTD_LINGUA = {"ingles": 85, "espanhol": 83};
 
-// Questões tiradas da plataforma (geometria analítica, assunto que ficou fora da plataforma)
-const QUESTOES_REMOVIDAS = new Set(["2009-174", "2011-150", "2013-151", "2013-175", "2015-154", "2015-172", "2016-142", "2018-138", "2018-139", "2018-152", "2019-169", "2022-176", "2023-145", "2025-153", "2026-151"]);
-
 // O que entra em cada assunto (aparece no filtro, embaixo do nome)
 const CONTEUDO_ASSUNTO = {
  "aritmetica": "Operações com inteiros, frações e decimais, divisibilidade, MMC e MDC, sistemas de numeração (romano, binário), dígito verificador, calendários",

@@ -106,8 +106,8 @@ async function enviarParaTodos() {
   $("fab-enviar-texto").textContent = "Enviando…";
   try {
     const r = await api.enviarAcessos(lista.map((a) => a.id));
-    const n = r?.enviados?.length ?? lista.length;
-    toast(r?.simulado ? `Teste: ${n} ${n === 1 ? "marcado" : "marcados"} como enviado (nada saiu)`
+    const n = r?.enviados?.length || 0, falhas = r?.falharam?.length || 0;
+    toast(falhas ? `Enviado para ${plural(n, "aluno")}; ${plural(falhas, "falhou", "falharam")}. Tente de novo.`
       : `Acesso enviado para ${plural(n, "aluno")}`);
   } catch (err) {
     toast(err.message || "Não foi possível enviar");
