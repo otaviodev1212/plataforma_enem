@@ -12,8 +12,7 @@
     "dev": "node --env-file-if-exists=.env --watch src/server.js",
     "migrar": "node --env-file-if-exists=.env scripts/migrar.js",
     "importar": "node --env-file-if-exists=.env scripts/importar-questoes.js",
-    "criar-admin": "node --env-file-if-exists=.env scripts/criar-admin.js",
-    "test": "node --env-file-if-exists=.env.teste --test --test-concurrency=1 testes/"
+    "criar-admin": "node --env-file-if-exists=.env scripts/criar-admin.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

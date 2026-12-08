@@ -2,5 +2,6 @@
 .env.*
 node_modules/
 .DS_Store
-teste-alunos.md
+questoes.json
+backend/dados/
 !.env.example

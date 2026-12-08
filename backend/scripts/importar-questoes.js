@@ -1,16 +1,17 @@
-// Importa as questões de backend/dados/questoes.json para o banco (com área, assunto, dificuldade,
+// Importa as questões de um arquivo questoes.json para o banco (com área, assunto, dificuldade,
 // código da imagem e gabarito). Pode rodar de novo quando quiser: atualiza o que mudou e desativa
 // o que saiu do arquivo (sem apagar respostas de alunos).
-//   npm run importar
+//   npm run importar -- /caminho/para/questoes.json
 //
-// O arquivo tem o GABARITO: fica só no servidor (e no repositório privado), nunca no front.
-// Foi gerado em 08/12/2026 a partir das provas oficiais do INEP e da enem.dev (o que o site mostrava).
+// O arquivo tem o GABARITO: fica FORA do projeto e fora do git (cópia em Documentos/plataforma_enem_backup).
 import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { pool, transacao } from "../src/db/pool.js";
 
-const ARQUIVO = path.join(path.dirname(fileURLToPath(import.meta.url)), "../dados/questoes.json");
+const ARQUIVO = process.argv[2];
+if (!ARQUIVO || !fs.existsSync(ARQUIVO)) {
+  console.error("Diga onde está o arquivo: npm run importar -- /caminho/para/questoes.json");
+  process.exit(1);
+}
 
 async function importar() {
   const lista = JSON.parse(fs.readFileSync(ARQUIVO, "utf8"));
