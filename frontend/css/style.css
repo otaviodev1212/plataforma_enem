@@ -870,17 +870,6 @@ details summary { cursor: pointer; padding: 6px 0; }
 .tag-patente { display: inline-block; font-size: 0.68rem; font-weight: 800; padding: 1px 8px; border-radius: 999px; margin-right: 4px; vertical-align: 1px; box-shadow: none; }
 .feedback-pontos { margin-left: auto; font-weight: 800; font-size: 0.85rem; padding: 2px 10px; border-radius: 999px; background: var(--tint-limao); color: var(--tx-limao); }
 
-/* ---------------- Explicação da questão ---------------- */
-.explicacao {
-  margin-top: 14px; border-radius: 14px; padding: 14px; background: var(--card);
-  border: 1px solid var(--borda); border-left: 4px solid var(--limao);
-}
-.explicacao-rotulo { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--tx-limao); }
-.explicacao-rotulo .icone { width: 16px; height: 16px; }
-.explicacao-texto { color: var(--texto); font-size: 0.93rem; line-height: 1.6; overflow-wrap: anywhere; }
-.explicacao-texto p + p { margin-top: 8px; }
-#explicacao-questao { scroll-margin-bottom: 110px; }
-
 /* Tabela de patentes (perfil) */
 #patentes-lista { margin-top: 0; display: grid; gap: 8px; }
 .patente-linha { display: grid; grid-template-columns: 112px 1fr; align-items: center; gap: 10px; }

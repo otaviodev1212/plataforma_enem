@@ -615,19 +615,6 @@ document.addEventListener("click", (e) => {
   document.body.appendChild(fundo);
 });
 
-/* ---------------- Explicação da questão ---------------- */
-// Texto puro: escapado e com as quebras de linha mantidas (nada de HTML)
-function textoComQuebras(t) {
-  return escapar(t).split(/\n{2,}/).map((p) => `<p>${p.replace(/\n/g, "<br>")}</p>`).join("");
-}
-function htmlExplicacao(texto) {
-  return `
-    <div class="explicacao">
-      <span class="explicacao-rotulo">${icone("explicacao")}Explicação</span>
-      <div class="explicacao-texto">${textoComQuebras(texto)}</div>
-    </div>`;
-}
-
 /* Altura do topo fixo (celular): o conteúdo começa logo abaixo dele */
 (function () {
   const topo = document.querySelector("body > .topo");

@@ -303,7 +303,6 @@ const apiReal = {
   editarAluno: (id, d) => http.req("PUT", "/alunos/" + id, { nome: d.nome, email: d.email, celular: limparCelular(d.celular) }),
   excluirAluno: (id) => http.req("DELETE", "/alunos/" + id),
   registrarPagamento: (id, vencimento) => http.req("POST", "/alunos/" + id + "/pagamento", { vencimento }),
-  explicacaoDaQuestao: (questaoId) => http.req("GET", "/explicacoes/" + encodeURIComponent(questaoId)),
   responder: (q, alternativa) => http.req("POST", "/respostas", {
     questaoId: q.id, alternativa, prova: q.prova, ano: q.ano, numero: q.numero, area: q.area,
   }),
@@ -792,11 +791,6 @@ const apiMock = {
     return espera({ ok: true });
   },
 
-  // ---- Explicação da questão (gerada por IA no backend; o mock ainda não tem) ----
-  async explicacaoDaQuestao(questaoId) {
-    exigirLogin();
-    return espera(null);
-  },
 
   // ---- Respostas ----
   async responder(q, alternativa) {
@@ -865,29 +859,9 @@ function protegerPagina(papel) {
 /* ------------------------------------------------------------------ */
 const base = CONFIG.USE_MOCK ? apiMock : apiReal;
 
-const _explicacoes = {};
-function explicacoesDoAno(ano) {
-  if (!_explicacoes[ano]) {
-    _explicacoes[ano] = fetch(`explicacoes/${ano}.json`)
-      .then((r) => (r.ok ? r.json() : {}))
-      .catch(() => { delete _explicacoes[ano]; return {}; });
-  }
-  return _explicacoes[ano];
-}
-
 const api = {
   ...base,
   anosEnem,
-  // Explicações escritas com IA e guardadas em explicacoes/ANO.json (uma por questão).
-  // Se não tiver no arquivo, pergunta ao backend (no mock volta null).
-  async explicacaoDaQuestao(questaoId) {
-    const ano = (String(questaoId).match(/^enem-(\d{4})-/) || [])[1];
-    if (ano) {
-      const tabela = await explicacoesDoAno(ano);
-      if (tabela[questaoId]) return { texto: tabela[questaoId] };
-    }
-    return base.explicacaoDaQuestao(questaoId);
-  },
   // filtros: { prova: "enem"|"ppl", ano, area, assunto, lingua }
   async buscarQuestoes({ prova, ano, area, assunto, lingua }) {
     if (prova !== "enem" || !ano) return [];

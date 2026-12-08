@@ -38,7 +38,6 @@ ficam no servidor. O F12 do navegador pode mostrar só o código das telas e o q
 | Senhas | bcrypt (custo 12) | servidor |
 | Login | JWT (expira em 7 dias) + aparelho registrado | servidor |
 | E-mail de acesso | Resend ou SendGrid (chave no `.env`) | servidor |
-| Explicação das questões | API do Claude (chave no `.env`) | servidor |
 | Segurança HTTP | helmet, cors, express-rate-limit | servidor |
 
 ---
@@ -94,7 +93,6 @@ plataforma_enem/
         questoes.js         lista de questões e anos
         respostas.js        responder e histórico
         ranking.js
-        explicacoes.js
       servicos/
         pontos.js           pontos por resposta (fácil 10, médio 15, difícil 20, erro 2)
         patentes.js         patente e nível a partir dos pontos
@@ -103,7 +101,6 @@ plataforma_enem/
         matricula.js        gera AAAAMMDD + ordem do dia
         aparelhos.js        limite de 2, código de liberação, pedidos
         email.js            manda o e-mail de acesso
-        ia.js               gera a explicação da questão uma vez e guarda
       util/
         validar.js          e-mail, celular, datas, tamanho de texto
         nomeCurto.js        "Ana Beatriz Souza" vira "Ana Beatriz"
@@ -129,7 +126,6 @@ plataforma_enem/
 | `EMAIL_CHAVE` | chave do Resend ou SendGrid (se o e-mail tiver domínio próprio) |
 | `EMAIL_REMETENTE` | e-mail do cursinho que manda os acessos |
 | `EMAIL_USUARIO`, `EMAIL_SENHA_APP` | só se o envio for pelo Gmail (senha de app do Google) |
-| `ANTHROPIC_API_KEY` | chave da IA das explicações |
 | `SENHA_ACESSO_CHAVE` | chave que criptografa a senha guardada para o envio do acesso (32 bytes aleatórios) |
 
 O `.env.example` vai para o git com os mesmos nomes e **sem** valores.
@@ -160,8 +156,6 @@ alternativas (jsonb), gabarito, ativa (false para anuladas, removidas e de texto
 
 **respostas**: id, usuario_id, questao_id, alternativa, correta, pontos, prova (`enem` ou `simulado`),
 respondida_em. **UNIQUE(usuario_id, questao_id)**: cada questão só pode ser respondida uma vez.
-
-**explicacoes**: questao_id, texto, criado_em. Gerada uma vez por questão.
 
 ---
 
@@ -208,7 +202,6 @@ Rotas marcadas **(admin)** recusam aluno com 403, mesmo que ele chame direto.
 | POST | /respostas | `{questaoId, alternativa, prova}`. O servidor confere o gabarito, calcula os pontos e devolve `{correta, gabarito, pontos}`. Resposta repetida: recusa |
 | GET | /respostas/historico | histórico só do aluno logado |
 | GET | /ranking | `[{id, nome, foto, respondidas, acertos, taxa, pontos}]`, ordenado por pontos > acertos > nome. Para aluno, `nome` é só primeiro + segundo nome. Nunca e-mail, celular ou matrícula |
-| GET | /explicacoes/:questaoId | explicação pronta da IA (só depois de o aluno responder) |
 
 ---
 
@@ -347,7 +340,17 @@ achar a imagem pelo ano e número, e só o servidor sabe qual código é de qual
 
 ---
 
-## 10. Rodar
+## 10. Para depois (fora desta etapa)
+
+- **Explicação das questões com IA:** ficou para mais tarde e foi tirada do front. Ideia: o servidor gera a
+  explicação de cada questão uma vez (API do Claude, chave só no `.env`), guarda numa tabela `explicacoes`
+  e o aluno vê depois de responder. Não construir agora.
+- Simulado com data, mini simulado e tempo de prova.
+- Questões do PPL (hoje o botão PPL mostra "Questões do PPL indisponíveis").
+
+---
+
+## 11. Rodar
 
 **Frontend (hoje, modo teste):** sirva a pasta `frontend/` com um servidor estático (porta 5500).
 As senhas de teste estão em `teste-alunos.md`.

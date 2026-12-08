@@ -601,25 +601,12 @@ async function responder() {
         ${icone(r.correta ? "check" : "x")}
         <strong>${r.correta ? "Resposta correta" : `Resposta incorreta · Gabarito: ${r.gabarito}`}</strong>
         ${r.pontos ? `<span class="feedback-pontos">+${r.pontos} pontos</span>` : ""}
-      </div>
-      <div id="explicacao-questao"></div>`;
+      </div>`;
     $("resolucao").scrollIntoView({ behavior: "smooth", block: "center" });
-    mostrarExplicacao(q);
   } catch (err) {
     toast(err.message);
   }
   atualizarBotoes();
-}
-
-// Explicação da questão: aparece depois da resposta (acertando ou errando)
-async function mostrarExplicacao(q) {
-  try {
-    const exp = await api.explicacaoDaQuestao(q.id);
-    const caixa = $("explicacao-questao");
-    if (!caixa || atual !== q || !exp?.texto) return;
-    caixa.innerHTML = htmlExplicacao(exp.texto);
-    caixa.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  } catch { /* sem explicação: segue só com o gabarito */ }
 }
 
 function atalhoTeclado(e) {
