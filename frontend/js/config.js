@@ -3,5 +3,5 @@
 const CONFIG = {
   API_URL: ["localhost", "127.0.0.1"].includes(location.hostname)
     ? "http://localhost:3000/api"
-    : "https://TROCAR-PELO-ENDERECO-DO-RENDER.onrender.com/api", // trocar no deploy (README, seção 8)
+    : "https://plataforma-enem-4l5i.onrender.com/api",
 };
