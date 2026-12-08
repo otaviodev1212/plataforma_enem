@@ -9,6 +9,15 @@ ficam no servidor. O F12 do navegador pode mostrar só o código das telas e o q
 
 ---
 
+## Situação (08/12/2026)
+
+- **Backend construído** em `backend/` e testado no PostgreSQL local: 38 testes passando (`npm test`),
+  incluindo os ataques da seção 9. `npm audit`: 0 vulnerabilidades.
+- **Banco local:** PostgreSQL 17 (Homebrew) com `plataforma_enem_dev` (3 261 questões importadas) e
+  `plataforma_enem_teste` (usado só pelos testes, apagado a cada rodada).
+- **Falta:** criar a conta de admin (`npm run criar-admin`, o dono digita a senha), ligar o front no backend
+  (seção 8, passos 3 e 4), contas no Neon e no Render, e o e-mail do cursinho.
+
 ## 0. Para quem vai construir o backend (leia primeiro)
 
 - **O modo teste é a especificação.** Em `frontend/js/api.js` existem dois objetos com as mesmas funções:
@@ -35,9 +44,9 @@ ficam no servidor. O F12 do navegador pode mostrar só o código das telas e o q
 | Frontend | HTML, CSS e JS puro | Vercel |
 | Backend | Node.js 20+ com Express | Render |
 | Banco de dados | PostgreSQL | Neon |
-| Senhas | bcrypt (custo 12) | servidor |
+| Senhas | bcrypt custo 12 (pacote `bcryptjs`, sem compilar nada) | servidor |
 | Login | JWT (expira em 7 dias) + aparelho registrado | servidor |
-| E-mail de acesso | Resend ou SendGrid (chave no `.env`) | servidor |
+| E-mail de acesso | Resend ou Gmail (chaves no `.env`) | servidor |
 | Segurança HTTP | helmet, cors, express-rate-limit | servidor |
 
 ---
@@ -74,17 +83,17 @@ plataforma_enem/
     package.json
     .env                    segredos (NUNCA no git)
     .env.example            mesmos nomes, sem valores
+    .env.teste              igual ao .env, para o banco de teste (NUNCA no git)
     src/
       server.js             liga o servidor (porta do .env)
       app.js                monta o Express: helmet, cors, json, rotas, erros
       config/env.js         lê e confere o .env (para se faltar alguma variável)
       db/
-        pool.js             conexão com o Neon (SSL)
-        migracoes/          arquivos .sql que criam as tabelas, em ordem (001_usuarios.sql ...)
+        pool.js             conexão com o banco (local sem SSL; Neon com SSL)
+        migracoes/          arquivos .sql que criam as tabelas, em ordem (001_inicial.sql ...)
       middlewares/
-        autenticar.js       confere o JWT e se o aparelho ainda está liberado
-        exigirAdmin.js      só deixa passar papel "admin"
-        conferirPagamento.js  aluno bloqueado recebe 403 em TODA requisição
+        autenticar.js       autenticar (JWT, senha não trocada, aparelho liberado), conferirPagamento
+                            (aluno bloqueado: 403 em TODA requisição) e exigirAdmin (só papel "admin")
         limites.js          rate limit (login, código de aparelho, pedido de código)
         erros.js            resposta de erro sem detalhes internos em produção
       rotas/
@@ -94,22 +103,22 @@ plataforma_enem/
         respostas.js        responder e histórico
         ranking.js
       servicos/
-        pontos.js           pontos por resposta (fácil 10, médio 15, difícil 20, erro 2)
-        patentes.js         patente e nível a partir dos pontos
-        sequencia.js        dias seguidos de estudo
-        pagamento.js        situação da mensalidade (em dia, vence logo, atrasada, bloqueado)
-        matricula.js        gera AAAAMMDD + ordem do dia
-        aparelhos.js        limite de 2, código de liberação, pedidos
-        email.js            manda o e-mail de acesso
+        regras.js           pontos, patentes, sequência, mensalidade, matrícula, limites (as contas do servidor)
+        cripto.js           bcrypt, senha guardada (AES-256-GCM) e código de aparelho (HMAC)
+        usuarios.js         o que pode sair sobre um usuário (nunca hash nem senha guardada) e o token
+        aparelhos.js        limite de 2, código de liberação
+        email.js            manda o e-mail de acesso (Resend ou Gmail)
       util/
-        validar.js          e-mail, celular, datas, tamanho de texto
-        nomeCurto.js        "Ana Beatriz Souza" vira "Ana Beatriz"
+        validar.js          e-mail, celular, datas, senha, aparelho, nome curto
+        datas.js            datas no horário de Brasília
     scripts/
+      migrar.js             cria/atualiza as tabelas
       importar-questoes.js  lê dados/enem, assuntos, dificuldade e imagens-questoes e grava no banco
       criar-admin.js        cria a primeira conta de admin (senha digitada no terminal, nunca no código)
     testes/
-      seguranca.test.js     tentativas de ataque (ver seção 8)
-      rotas.test.js
+      ajuda.js              prepara o banco de teste e liga a API
+      seguranca.test.js     tentativas de ataque (ver seção 9)
+      rotas.test.js         formato das respostas igual ao modo teste
 ```
 
 ---
@@ -123,7 +132,7 @@ plataforma_enem/
 | `DATABASE_URL` | endereço e senha do banco no Neon |
 | `JWT_SEGREDO` | segredo que assina os logins (64+ caracteres aleatórios) |
 | `FRONT_URL` | endereço da Vercel (único site aceito pelo CORS) |
-| `EMAIL_CHAVE` | chave do Resend ou SendGrid (se o e-mail tiver domínio próprio) |
+| `EMAIL_CHAVE` | chave do Resend (se o e-mail tiver domínio próprio) |
 | `EMAIL_REMETENTE` | e-mail do cursinho que manda os acessos |
 | `EMAIL_USUARIO`, `EMAIL_SENHA_APP` | só se o envio for pelo Gmail (senha de app do Google) |
 | `SENHA_ACESSO_CHAVE` | chave que criptografa a senha guardada para o envio do acesso (32 bytes aleatórios) |
@@ -135,7 +144,7 @@ O `.env.example` vai para o git com os mesmos nomes e **sem** valores.
 ## 4. Banco de dados (tabelas)
 
 **usuarios**: id, nome, email (único, minúsculo), senha_hash, papel (`aluno` ou `admin`),
-matricula (única), celular, lingua (`ingles` ou `espanhol`), foto (bytea, JPEG 256x256),
+matricula (única), celular, lingua (`ingles` ou `espanhol`), foto (texto: JPEG 256x256 em data URL, até 200 KB),
 senha_acesso_cifrada (senha do cadastro criptografada, só até o primeiro login),
 termo_foto_em, termo_foto_versao, dia_vencimento, vencimento, ultimo_acesso, saiu,
 acesso_enviado_em, acesso_enviado_por, criado_em.
@@ -235,7 +244,7 @@ remetente no `.env` do servidor: nada muda no front e nada do e-mail aparece no 
 2. No painel, cada cartão mostra "Acesso enviado 08/12 · e-mail" ou "Acesso ainda não enviado".
    O botão grande **Enviar para N** (canto da tela) chama `POST /alunos/enviar-acessos {ids}` com todos que
    ainda não receberam.
-3. Para cada aluno, o servidor decifra a senha guardada, manda o e-mail pelo serviço (Resend ou SendGrid),
+3. Para cada aluno, o servidor decifra a senha guardada, manda o e-mail pelo serviço (Resend ou Gmail),
    grava `acesso_enviado_em` e `acesso_enviado_por = "email"` e responde `{enviados: [ids]}`.
    Aluno sem senha guardada (já entrou) fica de fora: **enviar nunca gera senha**.
 4. No primeiro login do aluno, `senha_acesso_cifrada` é apagada.
@@ -261,7 +270,7 @@ Depois de uma senha nova (Editar), o assunto é "Sua nova senha do Objetivo Pré
 senha antiga não funciona mais.
 
 **Qual serviço usar** (depende do e-mail que o cursinho criar; o endereço e a chave vão só no `.env`, nunca no README nem no código):
-- e-mail com domínio próprio (ex.: `contato@dominio.com.br`): Resend ou SendGrid, com o domínio verificado (registros DNS);
+- e-mail com domínio próprio (ex.: `contato@dominio.com.br`): Resend, com o domínio verificado (registros DNS);
 - Gmail: Resend e SendGrid não aceitam Gmail como remetente; usar nodemailer com o SMTP do Gmail e uma
   **senha de app** da conta Google (`EMAIL_USUARIO` e `EMAIL_SENHA_APP` no `.env`; limite de ~500 e-mails por dia).
 Escrever `servicos/email.js` com os dois jeitos (escolhe pelo `.env`). Sem as variáveis, o envio automático
@@ -355,12 +364,25 @@ achar a imagem pelo ano e número, e só o servidor sabe qual código é de qual
 **Frontend (hoje, modo teste):** sirva a pasta `frontend/` com um servidor estático (porta 5500).
 As senhas de teste estão em `teste-alunos.md`.
 
-**Backend (a partir de 09/12/2026):**
+**Backend:**
 ```
 cd backend
 npm install
-cp .env.example .env     # preencher os valores
-npm run migrar           # cria as tabelas no Neon
-npm run importar         # questões para o banco
+cp .env.example .env     # preencher os valores (local: veja os comentários no arquivo)
+npm run migrar           # cria as tabelas
+npm run importar         # questões do front para o banco (pode rodar de novo)
+npm run criar-admin      # conta da coordenação: a senha é digitada no terminal
 npm run dev              # http://localhost:3000/api
+npm test                 # testes (usam .env.teste e o banco plataforma_enem_teste)
 ```
+
+**Detalhes do que foi construído:**
+- Login errado responde **400** (e não 401): o front trata 401 como "sessão expirada" e recarrega a página.
+- Cada requisição confere no banco: usuário existe, senha não foi trocada depois do login (`token_versao`),
+  aparelho ainda liberado e mensalidade em dia (aluno bloqueado recebe 403; a presença responde o estado).
+- `POST /alunos/enviar-acessos` responde **503** enquanto o e-mail não estiver configurado (o painel mostra o aviso);
+  configurado, devolve `{ok, enviados, falharam, semSenha}`.
+- `GET /respostas/historico` já traz `pontos` e `dificuldade` de cada resposta (o front pode usar direto).
+- `scripts/importar-questoes.js` roda o próprio código do front (`frontend/js`) para montar as questões:
+  as regras (anuladas, texto compartilhado, removidas, área pelo número) ficam num lugar só.
+- Datas no horário de Brasília (`TZ=America/Sao_Paulo`), mesmo com o Render em UTC.

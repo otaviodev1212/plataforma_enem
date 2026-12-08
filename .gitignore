@@ -3,3 +3,4 @@
 node_modules/
 .DS_Store
 teste-alunos.md
+!.env.example
