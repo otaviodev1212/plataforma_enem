@@ -400,6 +400,23 @@ function carregarProximoAno(i) {
   }
 }
 
+// Baixa já as imagens das próximas questões (enquanto o aluno lê a atual), para a próxima abrir na hora.
+// O navegador guarda as imagens (cache de 1 ano, ver vercel.json), então elas não são baixadas de novo.
+const imagensAdiantadas = new Set();
+function adiantarImagens(i) {
+  for (let k = 1, achadas = 0; k <= 10 && achadas < 2; k++) {
+    const { ano, pos } = vaga(i + k);
+    const q = listas[ano]?.[pos];
+    if (!q || jaRespondidas[q.id] !== undefined) continue;
+    achadas++;
+    [q.recorte, ...(q.imagens || []), ...q.alternativas.map((a) => a.imagem)].forEach((src) => {
+      if (!src || imagensAdiantadas.has(src)) return;
+      imagensAdiantadas.add(src);
+      new Image().src = src;
+    });
+  }
+}
+
 async function carregarQuestoes() {
   const meuId = ++carregandoId;
   atual = null;
@@ -458,6 +475,7 @@ async function irParaQuestao(i, dir = 1, meuId = ++carregandoId) {
         localStorage.setItem(chaveFiltro(), indice);
         mostrarQuestao();
         carregarProximoAno(i);
+        adiantarImagens(i);
         return;
       }
     }
